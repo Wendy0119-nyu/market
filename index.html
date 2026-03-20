@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MARKET TERMINAL</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#080c0f;--bg2:#0d1318;--bg3:#111820;--panel:#141c24;--panel2:#1a2530;
+  --border:#1e2d3d;--border2:#243548;--text:#c8d8e8;--text2:#7a9ab5;--text3:#3d5a73;
+  --orange:#f59e0b;--orange-dim:#7a4f06;--green:#22d3a0;--green-dim:#0d4a38;
+  --red:#f43f5e;--red-dim:#4a0d1e;--blue:#38bdf8;--yellow:#fbbf24;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 20px;display:flex;align-items:center;gap:0;position:sticky;top:0;z-index:100;height:44px;}
+.header-logo{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--orange);letter-spacing:0.12em;padding-right:20px;border-right:1px solid var(--border);margin-right:16px;white-space:nowrap;}
+.header-time{font-family:var(--mono);font-size:11px;color:var(--text2);margin-right:16px;white-space:nowrap;}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;margin-right:6px;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.ticker-bar{flex:1;overflow:hidden;display:flex;gap:20px;mask-image:linear-gradient(to right,transparent,black 3%,black 97%,transparent);}
+.ticker-item{font-family:var(--mono);font-size:11px;white-space:nowrap;display:flex;gap:5px;}
+.ticker-sym{color:var(--text2);font-weight:600;}
+.ticker-price{color:var(--text);}
+.up{color:var(--green);} .down{color:var(--red);}
+.header-nav{display:flex;margin-left:16px;padding-left:16px;border-left:1px solid var(--border);}
+.nav-btn{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--text3);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;padding:0 12px;height:44px;letter-spacing:0.06em;text-transform:uppercase;transition:all 0.15s;}
+.nav-btn:hover{color:var(--text);}
+.nav-btn.active{color:var(--orange);border-bottom-color:var(--orange);}
+.main{max-width:1400px;margin:0 auto;padding:20px;}
+.sec-hdr{display:flex;align-items:center;gap:10px;margin:24px 0 14px;}
+.sec-hdr:first-child{margin-top:0;}
+.sec-tag{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--orange);letter-spacing:0.1em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--orange-dim);border-radius:2px;background:rgba(245,158,11,0.06);white-space:nowrap;}
+.sec-line{flex:1;height:1px;background:var(--border);}
+.macro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px;margin-bottom:8px;}
+.macro-card{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:12px 14px;position:relative;overflow:hidden;}
+.macro-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;}
+.macro-card.c-orange::before{background:var(--orange);}
+.macro-card.c-green::before{background:var(--green);}
+.macro-card.c-red::before{background:var(--red);}
+.macro-card.c-blue::before{background:var(--blue);}
+.mc-label{font-family:var(--mono);font-size:9px;font-weight:600;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:5px;}
+.mc-value{font-family:var(--mono);font-size:18px;font-weight:600;color:var(--text);line-height:1.1;}
+.mc-sub{font-family:var(--mono);font-size:10px;color:var(--text2);margin-top:3px;}
+.mc-chg{font-family:var(--mono);font-size:10px;margin-top:2px;}
+.stock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:8px;}
+.stock-card{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:14px;cursor:pointer;transition:border-color 0.2s,background 0.2s;}
+.stock-card:hover{border-color:var(--border2);background:var(--panel2);}
+.stock-card.sel{border-color:var(--orange);}
+.sc-sym{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--orange);letter-spacing:0.05em;}
+.sc-name{font-size:11px;color:var(--text3);margin:2px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sc-price{font-family:var(--mono);font-size:20px;font-weight:500;}
+.sc-row{display:flex;justify-content:space-between;align-items:center;margin-top:5px;}
+.sc-chg{font-family:var(--mono);font-size:11px;font-weight:500;}
+.sc-vol{font-family:var(--mono);font-size:10px;color:var(--text3);}
+.sc-spark{height:34px;margin-top:8px;}
+.sc-cat{font-family:var(--mono);font-size:9px;font-weight:600;padding:1px 5px;border-radius:2px;margin-left:6px;vertical-align:middle;}
+.cat-ADR{background:rgba(56,189,248,0.12);color:var(--blue);}
+.cat-HK{background:rgba(245,158,11,0.12);color:var(--orange);}
+.cat-A{background:rgba(34,211,160,0.12);color:var(--green);}
+.loading-text{font-family:var(--mono);font-size:11px;color:var(--text3);animation:blink 1.2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.2;}}
+.index-bar{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:8px;}
+.idx-card{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;}
+.idx-name{font-family:var(--mono);font-size:10px;color:var(--text3);}
+.idx-val{font-family:var(--mono);font-size:13px;font-weight:500;text-align:right;}
+.idx-pct{font-family:var(--mono);font-size:9px;text-align:right;}
+.detail{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:20px;margin-top:14px;display:none;}
+.detail.open{display:block;}
+.d-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:12px;}
+.d-sym{font-family:var(--mono);font-size:22px;font-weight:600;color:var(--orange);}
+.d-name{font-size:13px;color:var(--text2);margin-top:2px;}
+.d-price{font-family:var(--mono);font-size:28px;font-weight:500;text-align:right;}
+.d-chg{font-family:var(--mono);font-size:13px;text-align:right;margin-top:2px;}
+.d-chart{height:200px;margin-bottom:16px;}
+.d-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:8px;}
+.stat{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:8px 10px;}
+.stat-l{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:3px;}
+.stat-v{font-family:var(--mono);font-size:13px;font-weight:500;}
+.close-btn{font-family:var(--mono);font-size:11px;color:var(--text3);background:none;border:1px solid var(--border);border-radius:3px;padding:4px 10px;cursor:pointer;transition:all 0.15s;}
+.close-btn:hover{color:var(--text);border-color:var(--border2);}
+.wl-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;}
+.wl-input{background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:6px 12px;font-family:var(--mono);font-size:12px;color:var(--text);outline:none;text-transform:uppercase;width:110px;}
+.wl-input:focus{border-color:var(--orange);}
+.wl-input::placeholder{color:var(--text3);text-transform:none;}
+.add-btn{background:var(--orange);color:#000;border:none;border-radius:3px;padding:6px 14px;font-family:var(--mono);font-size:11px;font-weight:600;cursor:pointer;letter-spacing:0.06em;}
+.add-btn:hover{opacity:0.85;}
+.wl-tag{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:4px 8px;font-family:var(--mono);font-size:11px;color:var(--text2);display:inline-flex;align-items:center;gap:6px;}
+.wl-tag button{background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;}
+.wl-tag button:hover{color:var(--red);}
+.note-card{background:var(--panel);border:1px solid var(--border);border-left:2px solid var(--blue);border-radius:4px;padding:12px 16px;margin-bottom:8px;}
+.note-title{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--text);margin-bottom:5px;}
+.note-body{font-size:12px;color:var(--text2);line-height:1.7;}
+.note-date{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:6px;}
+.err-badge{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:8px;}
+.news-section{margin-top:20px;border-top:1px solid var(--border);padding-top:16px;}
+.news-hdr{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--orange);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;}
+.news-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);text-decoration:none;}
+.news-item:last-child{border-bottom:none;}
+.news-item:hover .news-title{color:var(--orange);}
+.news-img{width:60px;height:46px;object-fit:cover;border-radius:3px;flex-shrink:0;background:var(--bg3);}
+.news-img-ph{width:60px;height:46px;border-radius:3px;flex-shrink:0;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:20px;}
+.news-body{flex:1;min-width:0;}
+.news-title{font-size:12px;font-weight:500;color:var(--text);line-height:1.45;margin-bottom:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color 0.12s;}
+.news-meta{font-family:var(--mono);font-size:10px;color:var(--text3);display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.news-src{color:var(--blue);}
+.news-sent{padding:1px 6px;border-radius:2px;font-size:9px;font-weight:600;}
+.sent-positive{background:rgba(34,211,160,0.15);color:var(--green);}
+.sent-negative{background:rgba(244,63,94,0.15);color:var(--red);}
+.sent-neutral{background:rgba(61,90,115,0.25);color:var(--text3);}
+.news-loading{font-family:var(--mono);font-size:11px;color:var(--text3);padding:10px 0;animation:blink 1.2s infinite;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+@media(max-width:600px){.stock-grid{grid-template-columns:repeat(2,1fr);}.macro-grid{grid-template-columns:repeat(2,1fr);}.ticker-bar{display:none;}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-logo">◈ TERMINAL</div>
+  <div class="header-time"><span class="status-dot"></span><span id="clk">--:--:--</span></div>
+  <div class="ticker-bar" id="tkbar"></div>
+  <div class="header-nav">
+    <button class="nav-btn active" onclick="nav('overview')">Overview</button>
+    <button class="nav-btn" onclick="nav('tech')">Tech</button>
+    <button class="nav-btn" onclick="nav('china')">China</button>
+    <button class="nav-btn" onclick="nav('macro')">Macro</button>
+    <button class="nav-btn" onclick="nav('watchlist')">Watchlist</button>
+  </div>
+</div>
+
+<div class="main">
+  <div id="s-overview">
+    <div class="sec-hdr"><div class="sec-tag">US Indices</div><div class="sec-line"></div></div>
+    <div class="index-bar" id="idx-bar"></div>
+    <div class="sec-hdr"><div class="sec-tag">Macro Snapshot</div><div class="sec-line"></div></div>
+    <div class="macro-grid" id="macro-snap"></div>
+    <div class="sec-hdr"><div class="sec-tag">Tech · Top Picks</div><div class="sec-line"></div></div>
+    <div class="stock-grid" id="ov-tech"></div>
+    <div class="sec-hdr"><div class="sec-tag">China Consumer · Top Picks</div><div class="sec-line"></div></div>
+    <div class="stock-grid" id="ov-china"></div>
+  </div>
+  <div id="s-tech" style="display:none">
+    <div class="sec-hdr"><div class="sec-tag">US Technology</div><div class="sec-line"></div></div>
+    <div class="stock-grid" id="g-tech"></div>
+    <div id="d-tech" class="detail"></div>
+  </div>
+  <div id="s-china" style="display:none">
+    <div class="sec-hdr"><div class="sec-tag">China Consumer · ADR</div><div class="sec-line"></div></div>
+    <div class="stock-grid" id="g-china"></div>
+    <div id="d-china" class="detail"></div>
+  </div>
+  <div id="s-macro" style="display:none">
+    <div class="sec-hdr"><div class="sec-tag">Macroeconomic Indicators</div><div class="sec-line"></div></div>
+    <div class="macro-grid" id="macro-full"></div>
+    <div class="sec-hdr" style="margin-top:24px"><div class="sec-tag">Context Notes</div><div class="sec-line"></div></div>
+    <div id="macro-notes"></div>
+  </div>
+  <div id="s-watchlist" style="display:none">
+    <div class="sec-hdr"><div class="sec-tag">My Watchlist</div><div class="sec-line"></div></div>
+    <div class="wl-bar">
+      <input class="wl-input" id="wl-inp" placeholder="Add ticker…" maxlength="8" onkeydown="if(event.key==='Enter')addWL()"/>
+      <button class="add-btn" onclick="addWL()">+ ADD</button>
+      <div id="wl-tags" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+    </div>
+    <div class="stock-grid" id="g-wl"></div>
+    <div id="d-wl" class="detail"></div>
+  </div>
+</div>
+
+<script>
+var KEY = 'd6t0gb1r01qoqoirplg0d6t0gb1r01qoqoirplgg';
+var BASE = 'https://finnhub.io/api/v1';
+
+var TECH = [
+  {s:'AAPL',n:'Apple'},{s:'MSFT',n:'Microsoft'},{s:'GOOGL',n:'Alphabet'},
+  {s:'NVDA',n:'NVIDIA'},{s:'META',n:'Meta'},{s:'AMZN',n:'Amazon'},
+  {s:'TSLA',n:'Tesla'},{s:'NFLX',n:'Netflix'},{s:'AMD',n:'AMD'},
+  {s:'ORCL',n:'Oracle'},{s:'CRM',n:'Salesforce'},{s:'UBER',n:'Uber'},
+  {s:'LYFT',n:'Lyft'},{s:'ADBE',n:'Adobe'},{s:'INTC',n:'Intel'},
+  {s:'QCOM',n:'Qualcomm'},{s:'SNOW',n:'Snowflake'},{s:'PLTR',n:'Palantir'}
+];
+var CHINA = [
+  // === 奶茶 / 茶饮 ===
+  {s:'02097.HK',n:'蜜雪冰城 Mixue',cat:'HK',src:'sina'},
+  {s:'01364.HK',n:'古茗 Guming',cat:'HK',src:'sina'},
+  {s:'06113.HK',n:'茶百道 Chagee',cat:'HK',src:'sina'},
+  {s:'02150.HK',n:'奈雪の茶 Nayuki',cat:'HK',src:'sina'},
+  {s:'01978.HK',n:'沪上阿姨',cat:'HK',src:'sina'},
+  // === 餐饮 ===
+  {s:'06862.HK',n:'海底捞 Haidilao',cat:'HK',src:'sina'},
+  {s:'YUMC',n:'Yum China 百胜',cat:'ADR',src:'finnhub'},
+  {s:'09985.HK',n:'九毛九 Jiumaojiu',cat:'HK',src:'sina'},
+  {s:'02420.HK',n:'呷哺呷哺',cat:'HK',src:'sina'},
+  // === 饮品 / 食品 ===
+  {s:'09633.HK',n:'农夫山泉',cat:'HK',src:'sina'},
+  {s:'06186.HK',n:'中国飞鹤',cat:'HK',src:'sina'},
+  {s:'00322.HK',n:'康师傅',cat:'HK',src:'sina'},
+  {s:'00151.HK',n:'中国旺旺',cat:'HK',src:'sina'},
+  {s:'603288.SH',n:'海天味业',cat:'A',src:'sina_a'},
+  {s:'600519.SH',n:'贵州茅台',cat:'A',src:'sina_a'},
+  {s:'000858.SZ',n:'五粮液',cat:'A',src:'sina_a'},
+  {s:'002304.SZ',n:'洋河股份',cat:'A',src:'sina_a'},
+  // === 零售 / 电商 ===
+  {s:'BABA',n:'Alibaba',cat:'ADR',src:'finnhub'},
+  {s:'JD',n:'JD.com',cat:'ADR',src:'finnhub'},
+  {s:'PDD',n:'PDD Holdings',cat:'ADR',src:'finnhub'},
+  {s:'VIPS',n:'Vipshop 唯品会',cat:'ADR',src:'finnhub'},
+  {s:'MNSO',n:'MINISO 名创优品',cat:'ADR',src:'finnhub'},
+  {s:'09992.HK',n:'泡泡玛特 Pop Mart',cat:'HK',src:'sina'},
+  // === 出行 / 平台 ===
+  {s:'03690.HK',n:'美团 Meituan',cat:'HK',src:'sina'},
+  {s:'TCOM',n:'Trip.com 携程',cat:'ADR',src:'finnhub'},
+  {s:'NTES',n:'NetEase 网易',cat:'ADR',src:'finnhub'},
+  // === 运动 / 服装 ===
+  {s:'02020.HK',n:'ANTA 安踏',cat:'HK',src:'sina'},
+  {s:'02331.HK',n:'Li Ning 李宁',cat:'HK',src:'sina'},
+  // === 汽车 ===
+  {s:'NIO',n:'NIO 蔚来',cat:'ADR',src:'finnhub'},
+  {s:'LI',n:'Li Auto 理想',cat:'ADR',src:'finnhub'},
+  {s:'XPEV',n:'XPeng 小鹏',cat:'ADR',src:'finnhub'},
+  {s:'01211.HK',n:'BYD 比亚迪',cat:'HK',src:'sina'},
+];
+var INDICES = [
+  {s:'SPY',n:'S&P 500'},{s:'QQQ',n:'NASDAQ 100'},{s:'DIA',n:'Dow Jones'},
+  {s:'IWM',n:'Russell 2000'},{s:'GLD',n:'Gold'},{s:'USO',n:'Crude Oil'}
+];
+var MACRO_STATIC = [
+  {label:'Fed Funds Rate',value:'5.25–5.50%',sub:'FOMC target',chg:'On hold',c:'c-orange'},
+  {label:'CPI YoY',value:'3.2%',sub:'Feb 2025',chg:'▼ from 3.4%',c:'c-green'},
+  {label:'Core PCE',value:'2.8%',sub:'Jan 2025',chg:'▼ trending down',c:'c-green'},
+  {label:'GDP Growth',value:'2.8%',sub:'Q4 2024',chg:'▲ from 2.1%',c:'c-green'},
+  {label:'Unemployment',value:'3.7%',sub:'Feb 2025',chg:'Stable',c:'c-orange'},
+  {label:'10Y Treasury',value:'4.28%',sub:'US Gov Bond',chg:'▼ 4bp',c:'c-blue'},
+  {label:'2Y Treasury',value:'4.61%',sub:'Yield curve inv.',chg:'Inverted',c:'c-red'},
+  {label:'NFP MoM',value:'+275K',sub:'Feb 2025',chg:'▲ beat +200K est.',c:'c-green'},
+];
+var NOTES = [
+  {t:'Fed Policy Outlook',b:'The Fed held rates at 5.25–5.50% at the March 2025 FOMC. Markets price 2–3 cuts in 2025, first potentially in June. Powell emphasized data-dependence, watching core PCE closely.',d:'Mar 2025'},
+  {t:'NFP & Labor Market',b:'Non-Farm Payrolls came in at +275K for February, beating the +200K consensus. Unemployment ticked up to 3.7%, suggesting slight softening. Wage growth at +4.3% YoY remains above the Fed comfort zone.',d:'Mar 2025'},
+  {t:'China Consumer Recovery',b:'China retail sales grew 5.5% YoY in Q4 2024. Consumer confidence remains subdued due to property sector headwinds. Chinese ADRs face volatility from regulatory uncertainty and US-China trade tensions.',d:'Mar 2025'},
+  {t:'Inflation — Last Mile',b:'CPI at 3.2% YoY remains above the Fed\'s 2% target. Shelter costs are sticky. Core PCE at 2.8% is the Fed\'s preferred gauge and is trending in the right direction.',d:'Mar 2025'},
+];
+
+var cache = {};
+var watchlist = JSON.parse(localStorage.getItem('wl_v2')||'["AAPL","NVDA","PDD","BABA"]');
+var selStock = null;
+
+// Clock
+setInterval(function(){
+  var n=new Date(), est=new Date(n.toLocaleString('en-US',{timeZone:'America/New_York'}));
+  var pad=function(x){return x.toString().padStart(2,'0');};
+  var day=est.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  document.getElementById('clk').textContent=day+' '+pad(est.getHours())+':'+pad(est.getMinutes())+':'+pad(est.getSeconds())+' EST';
+},1000);
+
+var TUSHARE_API = 'https://tushare-api-pya9.vercel.app';
+
+// Fetch quote — routes by source
+function fetchQ(sym, cb, src){
+  if(cache[sym]&&Date.now()-cache[sym].ts<90000){cb(null,cache[sym].d);return;}
+  if(src==='sina_a'||src==='sina'){
+    fetchSina(sym, cb);
+  } else {
+    fetchFinnhub(sym, cb);
+  }
+}
+
+// Finnhub (US/ADR)
+function fetchFinnhub(sym, cb){
+  var url=BASE+'/quote?symbol='+encodeURIComponent(sym)+'&token='+KEY;
+  fetch(url)
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d||d.c===0){cb(new Error('no data'),null);return;}
+      var out={sym:sym,price:d.c,open:d.o,high:d.h,low:d.l,prevClose:d.pc,chg:d.c-d.pc,pct:((d.c-d.pc)/d.pc)*100,currency:'USD'};
+      cache[sym]={ts:Date.now(),d:out};
+      cb(null,out);
+    })
+    .catch(function(e){cb(e,null);});
+}
+
+// Sina Finance via Vercel proxy (A-share + HK)
+function fetchSina(sym, cb){
+  var url=TUSHARE_API+'/api/quote?code='+encodeURIComponent(sym);
+  fetch(url)
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d||d.error){cb(new Error(d&&d.error||'no data'),null);return;}
+      var currency = sym.indexOf('.HK')>=0?'HKD':'CNY';
+      var out={sym:sym,name:d.name,price:d.price,open:d.open,high:d.high,low:d.low,
+               prevClose:d.prev_close,chg:d.chg,pct:d.pct,vol:d.vol,
+               tradeDate:d.date,currency:currency};
+      cache[sym]={ts:Date.now(),d:out};
+      cb(null,out);
+    })
+    .catch(function(e){cb(e,null);});
+}
+
+// Fetch candles (1 month daily)
+function fetchCandles(sym, cb){
+  var to=Math.floor(Date.now()/1000);
+  var from=to-60*24*3600; // ~2 months to ensure enough trading days
+  var url=BASE+'/stock/candle?symbol='+encodeURIComponent(sym)+'&resolution=D&from='+from+'&to='+to+'&token='+KEY;
+  fetch(url)
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d||d.s==='no_data'){cb(null,[]);return;}
+      cb(null,d.c||[]);
+    })
+    .catch(function(e){cb(e,[]);});
+}
+
+// Fetch company news from Finnhub
+function fetchNews(sym, cb){
+  var to=new Date(), from=new Date();
+  from.setDate(from.getDate()-7);
+  var fmt2=function(d){return d.toISOString().split('T')[0];};
+  var url=BASE+'/company-news?symbol='+encodeURIComponent(sym)+'&from='+fmt2(from)+'&to='+fmt2(to)+'&token='+KEY;
+  fetch(url)
+    .then(function(r){return r.json();})
+    .then(function(d){cb(null,Array.isArray(d)?d.slice(0,8):[]); })
+    .catch(function(e){cb(e,[]);});
+}
+
+function timeAgo(ts){
+  var diff=Math.floor((Date.now()-ts*1000)/1000);
+  if(diff<3600)return Math.floor(diff/60)+'m ago';
+  if(diff<86400)return Math.floor(diff/3600)+'h ago';
+  return Math.floor(diff/86400)+'d ago';
+}
+
+function sentClass(score){
+  if(score>0.1)return 'sent-positive';
+  if(score<-0.1)return 'sent-negative';
+  return 'sent-neutral';
+}
+function sentLabel(score){
+  if(score>0.1)return '▲ POS';
+  if(score<-0.1)return '▼ NEG';
+  return '● NEU';
+}
+
+function fmt(n,d){if(n==null||isNaN(n))return '--';return n.toFixed(d===undefined?2:d);}
+function fmtV(n){if(!n)return '--';if(n>=1e9)return (n/1e9).toFixed(1)+'B';if(n>=1e6)return (n/1e6).toFixed(1)+'M';if(n>=1e3)return (n/1e3).toFixed(1)+'K';return n;}
+function cs(v){return v>=0?'up':'down';}
+function sg(v){return v>=0?'+':'';}
+
+// Mini sparkline
+function drawSpark(id, closes, isUp){
+  var c=document.getElementById(id); if(!c)return;
+  var valid=(closes||[]).filter(function(v){return v!=null&&v>0;});
+  if(!valid.length)return;
+  var color=isUp?'#22d3a0':'#f43f5e';
+  new Chart(c.getContext('2d'),{
+    type:'line',
+    data:{labels:valid.map(function(_,i){return i;}),datasets:[{data:valid,borderColor:color,borderWidth:1.5,pointRadius:0,fill:true,backgroundColor:isUp?'rgba(34,211,160,0.08)':'rgba(244,63,94,0.08)',tension:0.3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}},animation:{duration:500}}
+  });
+}
+
+// Render a stock card
+function renderCard(container, sym, name, detailId, opts){
+  opts = opts || {};
+  var cid='card-'+sym.replace(/[^a-zA-Z0-9]/g,'_');
+  if(document.getElementById(cid))return;
+  var div=document.createElement('div');
+  div.className='stock-card'; div.id=cid;
+  var catBadge=opts.cat?'<span class="sc-cat cat-'+opts.cat+'">'+opts.cat+'</span>':'';
+
+  // Static (no live data available)
+  if(opts.static){
+    div.innerHTML='<div class="sc-sym">'+sym+catBadge+'</div>'
+      +'<div class="sc-name">'+name+'</div>'
+      +'<div style="font-family:var(--mono);font-size:13px;color:var(--text3);margin-top:8px">N/A</div>'
+      +'<div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:4px">'+(opts.note||'No live data')+'</div>';
+    container.appendChild(div);
+    return;
+  }
+
+  div.innerHTML='<div class="sc-sym">'+sym+catBadge+'</div><div class="sc-name">'+name+'</div><div class="loading-text">LOADING...</div>';
+  div.onclick=function(){openDetail(sym,name,detailId,opts);};
+  container.appendChild(div);
+  fetchQ(sym,function(err,d){
+    var el=document.getElementById(cid); if(!el)return;
+    if(err||!d){el.innerHTML='<div class="sc-sym">'+sym+catBadge+'</div><div class="sc-name">'+name+'</div><div class="err-badge">DATA UNAVAILABLE</div>';return;}
+    var cls=cs(d.chg);
+    var csym=d.currency==='CNY'?'¥':d.currency==='HKD'?'HK$':'$';
+    el.innerHTML='<div class="sc-sym">'+sym+catBadge+'</div><div class="sc-name">'+(d.name||name)+'</div>'
+      +'<div class="sc-price '+cls+'">'+csym+fmt(d.price)+'</div>'
+      +'<div class="sc-row"><span class="sc-chg '+cls+'">'+sg(d.chg)+fmt(d.chg)+' ('+sg(d.pct)+fmt(d.pct)+'%)</span></div>'
+      +'<canvas id="sp-'+cid+'" class="sc-spark" height="34"></canvas>';
+    fetchCandles(sym,function(e,closes){
+      drawSpark('sp-'+cid,closes,d.chg>=0);
+    });
+    updateTickerBar();
+  }, opts.src);
+}
+
+// Detail panel
+function openDetail(sym, name, panelId, opts){
+  opts = opts || {};
+  var panel=document.getElementById(panelId);
+  if(selStock===sym&&panel.classList.contains('open')){panel.classList.remove('open');selStock=null;return;}
+  selStock=sym;
+  document.querySelectorAll('.stock-card').forEach(function(c){c.classList.remove('sel');});
+  var cid='card-'+sym.replace(/[^a-zA-Z0-9]/g,'_');
+  var el=document.getElementById(cid); if(el)el.classList.add('sel');
+  panel.classList.add('open');
+  panel.innerHTML='<div class="loading-text" style="padding:20px">LOADING '+sym+'...</div>';
+  fetchQ(sym,function(err,d){
+    if(err||!d){panel.innerHTML='<div style="color:var(--red);font-family:var(--mono);font-size:12px;padding:20px">Failed to load</div>';return;}
+    var cls=cs(d.chg);
+    var csym=d.currency==='CNY'?'¥':d.currency==='HKD'?'HK$':'$';
+    panel.innerHTML='<div class="d-hdr">'
+      +'<div><div class="d-sym">'+sym+'</div><div class="d-name">'+(d.name||name)+'</div></div>'
+      +'<div><div class="d-price '+cls+'">'+csym+fmt(d.price)+'</div><div class="d-chg '+cls+'">'+sg(d.chg)+fmt(d.chg)+' ('+sg(d.pct)+fmt(d.pct)+'%)</div></div>'
+      +'<button class="close-btn" onclick="closeDetail(\''+panelId+'\')">✕ CLOSE</button></div>'
+      +'<div class="d-chart"><canvas id="dc-'+sym.replace(/[^a-zA-Z0-9]/g,'_')+'"></canvas></div>'
+      +'<div class="d-stats">'
+      +'<div class="stat"><div class="stat-l">Open</div><div class="stat-v">$'+fmt(d.open)+'</div></div>'
+      +'<div class="stat"><div class="stat-l">High</div><div class="stat-v">$'+fmt(d.high)+'</div></div>'
+      +'<div class="stat"><div class="stat-l">Low</div><div class="stat-v">$'+fmt(d.low)+'</div></div>'
+      +'<div class="stat"><div class="stat-l">Prev Close</div><div class="stat-v">$'+fmt(d.prevClose)+'</div></div>'
+      +'<div class="stat"><div class="stat-l">Change</div><div class="stat-v '+cls+'">'+sg(d.chg)+fmt(d.chg)+'</div></div>'
+      +'<div class="stat"><div class="stat-l">Chg %</div><div class="stat-v '+cls+'">'+sg(d.pct)+fmt(d.pct)+'%</div></div>'
+      +'</div>'
+      +'<div class="news-section"><div class="news-hdr">Latest News <span style="color:var(--text3);font-weight:400">· '+sym+'</span></div>'
+      +'<div id="news-'+sym.replace(/[^a-zA-Z0-9]/g,'_')+'" class="news-loading">FETCHING NEWS...</div>'
+      +'</div>';
+    fetchCandles(sym,function(e,closes){
+      var valid=(closes||[]).filter(function(v){return v!=null&&v>0;});
+      if(!valid.length)return;
+      var color=d.chg>=0?'#22d3a0':'#f43f5e';
+      var dcid='dc-'+sym.replace(/[^a-zA-Z0-9]/g,'_');
+      var cv=document.getElementById(dcid); if(!cv)return;
+      new Chart(cv.getContext('2d'),{
+        type:'line',
+        data:{labels:valid.map(function(_,i){return i;}),datasets:[{data:valid,borderColor:color,borderWidth:2,pointRadius:0,fill:true,backgroundColor:d.chg>=0?'rgba(34,211,160,0.1)':'rgba(244,63,94,0.1)',tension:0.2}]},
+        options:{responsive:true,maintainAspectRatio:false,
+          plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,callbacks:{label:function(ctx){return '$'+fmt(ctx.parsed.y);}},backgroundColor:'#1a2530',titleColor:'#7a9ab5',bodyColor:'#c8d8e8',borderColor:'#1e2d3d',borderWidth:1}},
+          scales:{x:{ticks:{color:'#3d5a73',font:{size:9},maxTicksLimit:8},grid:{color:'rgba(30,45,61,0.4)'},border:{color:'#1e2d3d'}},
+                  y:{ticks:{color:'#3d5a73',font:{size:9},callback:function(v){return '$'+v.toFixed(0);}},grid:{color:'rgba(30,45,61,0.4)'},border:{color:'#1e2d3d'}}},
+          animation:{duration:600}}
+      });
+    });
+    // Fetch news
+    fetchNews(sym, function(ne, articles){
+      var nid='news-'+sym.replace(/[^a-zA-Z0-9]/g,'_');
+      var nel=document.getElementById(nid); if(!nel)return;
+      if(!articles||!articles.length){nel.innerHTML='<div style="font-family:var(--mono);font-size:11px;color:var(--text3);padding:8px 0">No recent news found</div>';return;}
+      nel.innerHTML=articles.map(function(a){
+        var sc=a.sentiment&&a.sentiment.articleScore!==undefined?a.sentiment.articleScore:0;
+        var img=a.image?'<img class="news-img" src="'+a.image+'" onerror="this.style.display=\'none\'" loading="lazy"/>'
+          :'<div class="news-img-ph">📰</div>';
+        return '<a class="news-item" href="'+a.url+'" target="_blank" rel="noopener">'
+          +img
+          +'<div class="news-body">'
+          +'<div class="news-title">'+a.headline+'</div>'
+          +'<div class="news-meta">'
+          +'<span class="news-src">'+a.source+'</span>'
+          +'<span>'+timeAgo(a.datetime)+'</span>'
+          +'<span class="news-sent '+sentClass(sc)+'">'+sentLabel(sc)+'</span>'
+          +'</div>'
+          +'</div></a>';
+      }).join('');
+    });
+  });
+}
+function closeDetail(pid){document.getElementById(pid).classList.remove('open');selStock=null;document.querySelectorAll('.stock-card').forEach(function(c){c.classList.remove('sel');});}
+
+// Indices
+function loadIndices(){
+  var bar=document.getElementById('idx-bar');
+  INDICES.forEach(function(idx){
+    var id='idx-'+idx.s;
+    var div=document.createElement('div'); div.className='idx-card'; div.id=id;
+    div.innerHTML='<span class="idx-name">'+idx.n+'</span><div><div class="idx-val" style="color:var(--text3)">--</div><div class="idx-pct" style="color:var(--text3)">--</div></div>';
+    bar.appendChild(div);
+    fetchQ(idx.s,function(err,d){
+      var el=document.getElementById(id); if(!el||err||!d)return;
+      var cls=cs(d.chg);
+      el.innerHTML='<span class="idx-name">'+idx.n+'</span><div><div class="idx-val '+cls+'">$'+fmt(d.price,0)+'</div><div class="idx-pct '+cls+'">'+sg(d.pct)+fmt(d.pct)+'%</div></div>';
+    });
+  });
+}
+
+// Macro
+function renderMacro(id){
+  document.getElementById(id).innerHTML=MACRO_STATIC.map(function(m){
+    return '<div class="macro-card '+m.c+'"><div class="mc-label">'+m.label+'</div><div class="mc-value">'+m.value+'</div><div class="mc-sub">'+m.sub+'</div><div class="mc-chg">'+m.chg+'</div></div>';
+  }).join('');
+}
+function renderNotes(){
+  var el=document.getElementById('macro-notes');
+  el.innerHTML='<div class="news-loading">FETCHING MACRO NEWS...</div>';
+  // Fetch general market news from Finnhub (category: general + forex + macro)
+  var categories=['general','forex','merger'];
+  var allNews=[];
+  var done=0;
+  categories.forEach(function(cat){
+    var url=BASE+'/news?category='+cat+'&token='+KEY;
+    fetch(url)
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if(Array.isArray(d)) allNews=allNews.concat(d);
+        done++;
+        if(done===categories.length) renderMacroNews(allNews);
+      })
+      .catch(function(){done++;if(done===categories.length)renderMacroNews(allNews);});
+  });
+}
+
+function renderMacroNews(articles){
+  var el=document.getElementById('macro-news-feed'); 
+  if(!el) el=document.getElementById('macro-notes');
+  // Deduplicate by id, sort by datetime desc, take top 20
+  var seen={};
+  var unique=articles.filter(function(a){
+    if(!a.id||seen[a.id])return false;
+    seen[a.id]=true; return true;
+  });
+  unique.sort(function(a,b){return b.datetime-a.datetime;});
+  unique=unique.slice(0,20);
+  if(!unique.length){
+    el.innerHTML='<div style="font-family:var(--mono);font-size:11px;color:var(--text3);padding:12px 0">No news available</div>';
+    return;
+  }
+  // Also show static context notes above
+  var notesHtml=NOTES.map(function(n){
+    return '<div class="note-card"><div class="note-title">'+n.t+'</div><div class="note-body">'+n.b+'</div><div class="note-date">'+n.d+' · Static context</div></div>';
+  }).join('');
+
+  var newsHtml='<div style="font-family:var(--mono);font-size:10px;font-weight:600;color:var(--orange);letter-spacing:0.1em;text-transform:uppercase;margin:20px 0 12px;display:flex;align-items:center;gap:8px">'
+    +'LIVE MARKET NEWS <span style="color:var(--text3);font-weight:400">· '+unique.length+' stories</span>'
+    +'<span style="margin-left:auto;font-size:9px;color:var(--text3)">via Finnhub · '+new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})+'</span>'
+    +'</div>'
+    +unique.map(function(a){
+      var img=a.image?'<img class="news-img" src="'+a.image+'" onerror="this.style.display=\'none\'" loading="lazy"/>'
+        :'<div class="news-img-ph">📊</div>';
+      return '<a class="news-item" href="'+a.url+'" target="_blank" rel="noopener">'
+        +img
+        +'<div class="news-body">'
+        +'<div class="news-title">'+a.headline+'</div>'
+        +'<div class="news-meta">'
+        +'<span class="news-src">'+a.source+'</span>'
+        +'<span>'+timeAgo(a.datetime)+'</span>'
+        +(a.category?'<span style="background:rgba(56,189,248,0.1);color:var(--blue);padding:1px 5px;border-radius:2px;font-size:9px;text-transform:uppercase">'+a.category+'</span>':'')
+        +'</div>'
+        +(a.summary?'<div style="font-size:11px;color:var(--text2);margin-top:4px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">'+a.summary+'</div>':'')
+        +'</div></a>';
+    }).join('');
+
+  el.innerHTML=notesHtml+newsHtml;
+}
+
+// Ticker bar
+function updateTickerBar(){
+  var items=[];
+  TECH.concat(CHINA).forEach(function(s){
+    var d=cache[s.s]&&cache[s.s].d;
+    if(d) items.push('<div class="ticker-item"><span class="ticker-sym">'+s.s+'</span><span class="ticker-price">$'+fmt(d.price)+'</span><span class="'+cs(d.chg)+'" style="font-family:var(--mono);font-size:11px;">'+sg(d.pct)+fmt(d.pct)+'%</span></div>');
+  });
+  document.getElementById('tkbar').innerHTML=items.join('');
+}
+
+// Watchlist
+function saveWL(){localStorage.setItem('wl_v2',JSON.stringify(watchlist));}
+function addWL(){
+  var inp=document.getElementById('wl-inp'), sym=inp.value.trim().toUpperCase();
+  if(!sym||watchlist.indexOf(sym)>=0){inp.value='';return;}
+  watchlist.push(sym); saveWL(); inp.value=''; renderWL();
+}
+function removeWL(s){watchlist=watchlist.filter(function(x){return x!==s;});saveWL();renderWL();}
+function renderWL(){
+  document.getElementById('wl-tags').innerHTML=watchlist.map(function(s){
+    return '<span class="wl-tag">'+s+'<button onclick="removeWL(\''+s+'\')">×</button></span>';
+  }).join('');
+  var g=document.getElementById('g-wl'); g.innerHTML='';
+  watchlist.forEach(function(s){
+    var found=TECH.concat(CHINA).find(function(x){return x.s===s;})||{s:s,n:s,cat:'US',src:'finnhub'};
+    renderCard(g,s,found.n,'d-wl',{cat:found.cat,src:found.src||'finnhub',static:found.static,note:found.note});
+  });
+}
+
+// Navigation
+function nav(s){
+  ['overview','tech','china','macro','watchlist'].forEach(function(id,i){
+    document.getElementById('s-'+id).style.display=id===s?'block':'none';
+    document.querySelectorAll('.nav-btn')[i].classList.toggle('active',id===s);
+  });
+}
+
+// Init
+function init(){
+  loadIndices();
+  renderMacro('macro-snap'); renderMacro('macro-full');
+  renderNotes();
+  var ovT=document.getElementById('ov-tech');
+  var ovC=document.getElementById('ov-china');
+  TECH.slice(0,6).forEach(function(s){renderCard(ovT,s.s,s.n,'d-tech',{cat:'US',src:'finnhub'});});
+  CHINA.slice(0,6).forEach(function(s){renderCard(ovC,s.s,s.n,'d-china',{cat:s.cat,src:s.src,static:s.static,note:s.note});});
+  var gT=document.getElementById('g-tech');
+  var gC=document.getElementById('g-china');
+  TECH.forEach(function(s){renderCard(gT,s.s,s.n,'d-tech',{cat:'US',src:'finnhub'});});
+  CHINA.forEach(function(s){renderCard(gC,s.s,s.n,'d-china',{cat:s.cat,src:s.src,static:s.static,note:s.note});});
+  renderWL();
+}
+init();
+</script>
+</body>
+</html>
